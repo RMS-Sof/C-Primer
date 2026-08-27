@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C Programming Confidence Builder</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e293b; --accent:#38bdf8; --accent2:#a78bfa;
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171; --text:#e2e8f0; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .card{
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px; padding:32px; width:100%; max-width:640px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.4); backdrop-filter:blur(6px);
+  }
+  h1{font-size:1.5rem; margin-top:0; text-align:center; color:var(--accent);}
+  h2{font-size:1.1rem; color:var(--accent2); margin-bottom:4px;}
+  p.sub{color:var(--muted); text-align:center; margin-top:-6px; margin-bottom:24px; font-size:0.9rem;}
+  label{display:block; margin-bottom:6px; font-size:0.9rem; color:var(--muted);}
+  input[type=text]{
+    width:100%; padding:10px 12px; margin-bottom:16px; border-radius:8px;
+    border:1px solid rgba(255,255,255,0.15); background:rgba(0,0,0,0.25); color:var(--text); font-size:1rem;
+  }
+  button{
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0f172a; border:none;
+    padding:12px 20px; border-radius:10px; font-weight:700; font-size:1rem; cursor:pointer; width:100%;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover{transform:translateY(-2px); box-shadow:0 8px 18px rgba(56,189,248,0.3);}
+  button:disabled{opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none;}
+  .progress-wrap{background:rgba(255,255,255,0.08); border-radius:8px; height:8px; margin-bottom:20px; overflow:hidden;}
+  .progress-bar{height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); width:0%; transition:width 0.3s ease;}
+  .topic-tag{
+    display:inline-block; background:rgba(167,139,250,0.15); color:var(--accent2);
+    padding:3px 10px; border-radius:20px; font-size:0.75rem; margin-bottom:12px; font-weight:600; letter-spacing:0.3px;
+  }
+  .question{font-size:1.05rem; margin-bottom:18px; line-height:1.5;}
+  .question code, code{
+    background:rgba(0,0,0,0.35); padding:2px 6px; border-radius:5px; font-family:Consolas,monospace; color:#fbbf24;
+  }
+  .options{display:flex; flex-direction:column; gap:10px; margin-bottom:20px;}
+  .option{
+    text-align:left; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+    color:var(--text); padding:12px 14px; border-radius:10px; cursor:pointer; font-size:0.95rem;
+    transition:background 0.15s ease, border-color 0.15s ease;
+  }
+  .option:hover{background:rgba(56,189,248,0.12); border-color:var(--accent);}
+  .option.selected{background:rgba(56,189,248,0.22); border-color:var(--accent);}
+  .nav-row{display:flex; gap:10px;}
+  .nav-row button{flex:1;}
+  .btn-secondary{background:rgba(255,255,255,0.08); color:var(--text);}
+  .hidden{display:none;}
+  .center{text-align:center;}
+  .score-circle{
+    width:150px; height:150px; border-radius:50%; margin:10px auto 20px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    background:conic-gradient(var(--accent) calc(var(--pct)*1%), rgba(255,255,255,0.08) 0);
+  }
+  .score-inner{
+    width:120px; height:120px; border-radius:50%; background:var(--bg2);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+  }
+  .score-inner .big{font-size:1.8rem; font-weight:800;}
+  .score-inner .small{font-size:0.75rem; color:var(--muted);}
+  .grade-badge{
+    display:inline-block; font-size:1.4rem; font-weight:800; padding:6px 22px; border-radius:30px; margin-bottom:16px;
+  }
+  .grade-A{background:rgba(52,211,153,0.15); color:var(--good);}
+  .grade-B{background:rgba(56,189,248,0.15); color:var(--accent);}
+  .grade-C{background:rgba(251,191,36,0.15); color:var(--warn);}
+  .grade-D{background:rgba(248,113,113,0.15); color:var(--bad);}
+  ul.suggestions{text-align:left; padding-left:20px; line-height:1.7;}
+  ul.suggestions li{margin-bottom:6px;}
+  .footer-note{text-align:center; color:var(--muted); font-size:0.75rem; margin-top:18px;}
+  .strong{color:var(--good); font-weight:700;}
+  .weak{color:var(--bad); font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="card" id="app">
+
+  <!-- START SCREEN -->
+  <div id="startScreen">
+    <h1>💪 C Programming Confidence Builder</h1>
+    <p class="sub">Designed by Prof. Rahul M. Samant</p>
+    <label for="stuName">Full Name</label>
+    <input type="text" id="stuName" placeholder="e.g. Shashank">
+    <label for="stuPRN">PRN</label>
+    <input type="text" id="stuPRN" placeholder="">
+    <button onclick="startQuiz()">Start Quiz →</button>
+    <p class="footer-note">Designed by Prof. Rahul M. Samant</p>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quizScreen" class="hidden">
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="topic-tag" id="topicTag"></div>
+    <div class="question" id="questionText"></div>
+    <div class="options" id="optionsList"></div>
+    <div class="nav-row">
+      <button class="btn-secondary" id="prevBtn" onclick="prevQuestion()">← Previous</button>
+      <button id="nextBtn" onclick="nextQuestion()" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="resultScreen" class="hidden center">
+    <h1 id="resultName">Results</h1>
+    <p class="sub" id="resultPRN"></p>
+    <div class="score-circle" id="scoreCircle" style="--pct:0">
+      <div class="score-inner">
+        <div class="big" id="scorePct">0%</div>
+        <div class="small" id="scoreFrac">0 / 30</div>
+      </div>
+    </div>
+    <div id="gradeBadge" class="grade-badge">Grade</div>
+    <h2 style="margin-top:24px;">Topic-wise Snapshot</h2>
+    <div id="topicBreakdown" style="text-align:left; margin-bottom:20px;"></div>
+    <h2>Suggestions for You</h2>
+    <ul class="suggestions" id="suggestionsList"></ul>
+    <button onclick="restartQuiz()" style="margin-top:20px;">Retake Quiz</button>
+    <p class="footer-note">Confidence Builder · Fundamentals of Computer Programming (C)</p>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  // VARIABLES
+  {topic:"Variables", q:"Which of the following is a valid variable name in C?", options:["2value","value_2","float","value-2"], correct:1},
+  {topic:"Variables", q:"A variable in C must be _____ before it is used.", options:["initialized","declared","printed","freed"], correct:1},
+  // DATA TYPES
+  {topic:"Data Types", q:"Which data type is typically used to store a single character in C?", options:["int","char","float","string"], correct:1},
+  {topic:"Data Types", q:"Which of these is NOT a basic (primitive) data type in C?", options:["int","float","array","char"], correct:2},
+  // FORMAT SPECIFIERS
+  {topic:"Format Specifiers", q:"Which format specifier is used to print a floating-point value using printf()?", options:["%d","%f","%c","%s"], correct:1},
+  {topic:"Format Specifiers", q:"Which format specifier is used to read/print an integer in C?", options:["%c","%f","%d","%s"], correct:2},
+  // ARITHMETIC OPERATORS
+  {topic:"Arithmetic Operators", q:"What does the % operator do in C?", options:["Division","Gives remainder of division","Multiplication","Percentage conversion"], correct:1},
+  {topic:"Arithmetic Operators", q:"Which of these is an arithmetic operator in C?", options:["&&","==","*","!"], correct:2},
+  // LOGICAL OPERATORS
+  {topic:"Logical Operators", q:"Which operator represents logical AND in C?", options:["&","&&","|","||"], correct:1},
+  {topic:"Logical Operators", q:"The logical NOT operator in C is written as:", options:["~", "!", "^", "not"], correct:1},
+  // RELATIONAL OPERATORS
+  {topic:"Relational Operators", q:"Which operator checks if two values are equal in C?", options:["=","==","!=","<>"], correct:1},
+  {topic:"Relational Operators", q:"Which of these is a relational operator?", options:["+","<=","&&","%"], correct:1},
+  // BITWISE OPERATORS
+  {topic:"Bitwise Operators", q:"Which operator performs a bitwise left shift in C?", options:[">>","<<","&","|"], correct:1},
+  {topic:"Bitwise Operators", q:"Which operator performs a bitwise AND in C?", options:["&&","&","and","|"], correct:1},
+  // IF-ELSE
+  {topic:"If...else", q:"An if...else statement is used to:", options:["Repeat a block of code","Choose between two alternative paths","Store multiple values","Define a function"], correct:1},
+  {topic:"If...else", q:"If the condition in an if statement is false and no else is present, the program:", options:["Throws an error","Skips the if block and continues","Terminates","Repeats the if block"], correct:1},
+  // ELSE-IF LADDER
+  {topic:"Else...if Ladder", q:"An else...if ladder is best suited for:", options:["A single condition check","Checking multiple conditions in sequence","Repeating a task a fixed number of times","Storing related values together"], correct:1},
+  {topic:"Else...if Ladder", q:"In an else...if ladder, once a condition is found true:", options:["All blocks still execute","The remaining conditions are skipped","The program restarts","It causes a compile error"], correct:1},
+  // SWITCH-CASE
+  {topic:"Switch...case", q:"The switch statement in C is typically used as an alternative to:", options:["for loop","A long else...if ladder","while loop","Array declaration"], correct:1},
+  {topic:"Switch...case", q:"Which keyword is used to exit a case in a switch statement so execution doesn't fall through?", options:["stop","exit","break","return only"], correct:2},
+  // FOR LOOP
+  {topic:"For Loop", q:"A for loop in C typically contains which three parts in its header?", options:["Declaration, function call, return","Initialization, condition, update","Input, process, output","Header, body, footer"], correct:1},
+  {topic:"For Loop", q:"A for loop is generally preferred when:", options:["The number of iterations is known in advance","The condition must be checked after the loop body","There is no condition to check","Only strings need to be processed"], correct:0},
+  // DO-WHILE LOOP
+  {topic:"Do...while Loop", q:"A key feature of the do...while loop is that:", options:["The condition is never checked","The loop body executes at least once","It cannot use break","It only works with arrays"], correct:1},
+  {topic:"Do...while Loop", q:"In a do...while loop, the condition is checked:", options:["Before the loop body executes","After the loop body executes","Only once at compile time","It is never checked"], correct:1},
+  // WHILE LOOP
+  {topic:"While Loop", q:"In a while loop, the loop body executes:", options:["At least once, always","Only if the condition is true","In reverse order","Only for integer variables"], correct:1},
+  {topic:"While Loop", q:"A while loop is best suited when:", options:["The number of iterations is not known in advance","You always need at least one execution","You need to switch between multiple cases","You are storing a list of values"], correct:0},
+  // ARRAYS
+  {topic:"Arrays", q:"An array in C is used to:", options:["Store a single value","Store multiple values of the same type under one name","Define a new data type","Perform arithmetic operations"], correct:1},
+  {topic:"Arrays", q:"In C, array indexing starts from:", options:["1","-1","0","Depends on the compiler"], correct:2},
+  // FUNCTIONS
+  {topic:"Functions", q:"A function in C is mainly used to:", options:["Store a single value","Break a program into reusable, organized blocks of code","Only perform input operations","Replace all loops"], correct:1},
+  {topic:"Functions", q:"Which part of a function specifies the type of value it will return?", options:["Function body","Return type","Parameter list","Function call"], correct:1},
+];
+
+// shuffle questions each attempt for variety, but keep topic grouping info
+let order = [];
+let current = 0;
+let answers = {}; // qIndex -> selected option index
+
+function shuffleArray(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+let studentName = "";
+let studentPRN = "";
+
+function startQuiz(){
+  const nameVal = document.getElementById('stuName').value.trim();
+  const prnVal = document.getElementById('stuPRN').value.trim();
+  if(!nameVal || !prnVal){
+    alert("Please enter both Name and PRN to begin.");
+    return;
+  }
+  studentName = nameVal;
+  studentPRN = prnVal;
+  order = shuffleArray(questions.map((_,i)=>i));
+  current = 0;
+  answers = {};
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const qIndex = order[current];
+  const q = questions[qIndex];
+  document.getElementById('topicTag').textContent = q.topic;
+  document.getElementById('questionText').textContent = (current+1) + ". " + q.q;
+  const optsWrap = document.getElementById('optionsList');
+  optsWrap.innerHTML = "";
+  q.options.forEach((opt, i)=>{
+    const div = document.createElement('div');
+    div.className = "option" + (answers[qIndex]===i ? " selected" : "");
+    div.textContent = opt;
+    div.onclick = ()=>selectOption(qIndex, i);
+    optsWrap.appendChild(div);
+  });
+  document.getElementById('progressBar').style.width = ((current)/order.length*100) + "%";
+  document.getElementById('prevBtn').disabled = current===0;
+  document.getElementById('nextBtn').disabled = (answers[qIndex]===undefined);
+  document.getElementById('nextBtn').textContent = (current===order.length-1) ? "Finish ✔" : "Next →";
+}
+
+function selectOption(qIndex, i){
+  answers[qIndex] = i;
+  renderQuestion();
+}
+
+function nextQuestion(){
+  if(current < order.length-1){
+    current++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function prevQuestion(){
+  if(current>0){
+    current--;
+    renderQuestion();
+  }
+}
+
+function showResults(){
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+
+  let correctCount = 0;
+  const topicStats = {}; // topic -> {correct, total}
+
+  questions.forEach((q, idx)=>{
+    if(!topicStats[q.topic]) topicStats[q.topic] = {correct:0, total:0};
+    topicStats[q.topic].total++;
+    if(answers[idx] === q.correct){
+      correctCount++;
+      topicStats[q.topic].correct++;
+    }
+  });
+
+  const total = questions.length;
+  const pct = Math.round((correctCount/total)*100);
+
+  document.getElementById('resultName').textContent = "Results for " + studentName;
+  document.getElementById('resultPRN').textContent = "PRN: " + studentPRN;
+  document.getElementById('scorePct').textContent = pct + "%";
+  document.getElementById('scoreFrac').textContent = correctCount + " / " + total;
+  document.getElementById('scoreCircle').style.setProperty('--pct', pct);
+
+  let grade, gradeClass;
+  if(pct>=90){grade="A+ — Excellent!"; gradeClass="grade-A";}
+  else if(pct>=75){grade="A — Very Good"; gradeClass="grade-A";}
+  else if(pct>=60){grade="B — Good"; gradeClass="grade-B";}
+  else if(pct>=45){grade="C — Fair"; gradeClass="grade-C";}
+  else if(pct>=30){grade="D — Needs Practice"; gradeClass="grade-D";}
+  else{grade="E — Needs Serious Revision"; gradeClass="grade-D";}
+
+  const badge = document.getElementById('gradeBadge');
+  badge.textContent = grade;
+  badge.className = "grade-badge " + gradeClass;
+
+  // Topic breakdown
+  const breakdownDiv = document.getElementById('topicBreakdown');
+  breakdownDiv.innerHTML = "";
+  Object.keys(topicStats).forEach(topic=>{
+    const s = topicStats[topic];
+    const row = document.createElement('div');
+    row.style.display = "flex";
+    row.style.justifyContent = "space-between";
+    row.style.padding = "4px 0";
+    row.style.fontSize = "0.9rem";
+    const ratio = s.correct/s.total;
+    const cls = ratio===1 ? "strong" : (ratio<=0.5 ? "weak" : "");
+    row.innerHTML = `<span>${topic}</span><span class="${cls}">${s.correct}/${s.total}</span>`;
+    breakdownDiv.appendChild(row);
+  });
+
+  // Suggestions
+  const sugList = document.getElementById('suggestionsList');
+  sugList.innerHTML = "";
+  const weakTopics = Object.keys(topicStats).filter(t => topicStats[t].correct/topicStats[t].total <= 0.5);
+  const strongTopics = Object.keys(topicStats).filter(t => topicStats[t].correct === topicStats[t].total);
+
+  if(weakTopics.length === 0){
+    const li = document.createElement('li');
+    li.textContent = "Great work! You have a solid grip on all the covered concepts. Try writing small C programs for each topic to sharpen your practical skills further.";
+    sugList.appendChild(li);
+  } else {
+    weakTopics.forEach(t=>{
+      const li = document.createElement('li');
+      li.innerHTML = `Revise <strong>${t}</strong> — re-read your class notes/textbook and write 2–3 short C programs using this concept.`;
+      sugList.appendChild(li);
+    });
+  }
+
+  if(strongTopics.length > 0){
+    const li = document.createElement('li');
+    li.innerHTML = `You're doing well in: <span class="strong">${strongTopics.join(", ")}</span>. Keep reinforcing these with small coding exercises.`;
+    sugList.appendChild(li);
+  }
+
+  const li2 = document.createElement('li');
+  li2.textContent = "Practice by writing full C programs on paper first, then verify by compiling — this builds both logic and syntax confidence.";
+  sugList.appendChild(li2);
+}
+
+function restartQuiz(){
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+  document.getElementById('stuName').value = "";
+  document.getElementById('stuPRN').value = "";
+}
+</script>
+
+</body>
+</html>
